@@ -1,0 +1,14 @@
+name: Gameplay visual QA
+on: [push, workflow_dispatch]
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox']});const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});p.on('pageerror',e=>console.log('ERROR',e.message));await p.goto('file://'+process.cwd()+'/index.html');const shot=async i=>console.log('FRAME'+i+':'+(await p.screenshot({type:'jpeg',quality:45})).toString('base64'));await shot(0);const r=await p.locator('canvas').boundingBox();await p.touchscreen.tap(r.x+r.width*402/720,r.y+r.height*123/570);await shot(1);await p.locator('#sell').click();await shot(2);console.log('STATS',await p.locator('#stats').innerText());await b.close()})().catch(e=>{console.error(e);process.exit(1)});
+          JS
